@@ -59,7 +59,7 @@ final class AppUpdates {
                 if(closed) return;
                 try {
                     if(result == null) { if(manual) tell(message); return; }
-                    long current = activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).getLongVersionCode();
+                    long current = activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionCode;
                     if(result.getLong("versionCode")<=current) { if(manual) tell("Le jeu est à jour."); return; }
                     if(prefs.getLong("download",0)!=0) { if(manual) tell("Mise à jour déjà téléchargée ou en cours."); return; }
                     String path=result.getString("apk");
@@ -151,3 +151,4 @@ final class AppUpdates {
     private void tell(String text){if(!closed)new AlertDialog.Builder(activity).setMessage(text).setPositiveButton("OK",null).show();}
     void close(){closed=true;handler.removeCallbacksAndMessages(null);}
 }
+

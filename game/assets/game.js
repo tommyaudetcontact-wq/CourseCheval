@@ -14,7 +14,7 @@ function validLook(raw){
 }
 function restore(raw){
  const src=JSON.parse(raw);
- if(!src||src.version!==1||!Array.isArray(src.lists)||!src.lists.length||src.lists.length>20)throw Error();
+ if(!src||src.version!==1||!Array.isArray(src.lists)||!src.lists.length||src.lists.length>100)throw Error();
  const p=fresh(), ids=new Set();
  p.lists=src.lists.map(l=>{
   if(!l||typeof l.id!=='string'||!/^[\w-]{1,64}$/.test(l.id)||ids.has(l.id)||typeof l.title!=='string'||!l.title.trim()||!Array.isArray(l.words)||l.words.length>150)throw Error();
@@ -73,7 +73,7 @@ function render(){
  }else if(page==='parents'){
   const list=draftId&&profile.lists.find(l=>l.id===draftId);
   html='<section class="page">'+back('Espace Parents')+'<h2>Listes de mots</h2><p class="muted">Chaque course pioche cinq mots. Ceux qui posent problème reviennent plus souvent.</p><div class="stack">'+profile.lists.map(l=>'<div class="card row"><div style="flex:1"><h3>'+esc(l.title)+'</h3><p class="muted">'+l.words.length+' mots'+(l.id===profile.active?' · Active':'')+'</p></div>'+button('Modifier','edit','mini',l.id)+(l.id!==profile.active?button('Activer','activate','mini',l.id):'')+'</div>').join('')+
-   (profile.lists.length<20?button('+ Nouvelle liste','edit','mini','new'):'')+
+   (profile.lists.length<100?button('+ Nouvelle liste','edit','mini','new'):'')+
    (draftId?'<form id="listForm" class="card stack"><h3>'+(list?'Modifier la liste':'Nouvelle liste')+'</h3><label>Nom de la liste<input name="title" required maxlength="48" value="'+esc(list?.title||'')+'"></label><label>Mots, un par ligne<textarea name="words" required maxlength="5000" spellcheck="false">'+esc(list?.words.join('\n')||'')+'</textarea></label><p class="muted">De 5 à 150 mots différents. Les accents comptent.</p><button class="primary">Enregistrer et activer</button>'+button('Annuler','cancelEdit')+(list&&profile.lists.length>1?button('Supprimer cette liste','deleteList','mini danger',list.id):'')+'</form>':'')+
    button('Vérifier les mises à jour','updates')+'<div class="card stack"><h3>Sauvegarde de l’enfant</h3><p class="muted">'+profile.sessions+' séances · '+profile.wins+' victoires · '+profile.tickets+' choix en réserve</p><p class="muted">Le fichier contient les listes, les mots à revoir, la progression et le vestiaire.</p><div class="row split">'+button('Exporter','export')+button('Importer','import')+'</div></div></div></section>';
  }else if(page==='wardrobe'||page==='shop'){
@@ -482,6 +482,7 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 render();requestAnimationFrame(frame);
+
 
 
 
