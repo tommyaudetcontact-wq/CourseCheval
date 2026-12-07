@@ -1,6 +1,6 @@
 {
   "versionName": "1.2",
-  "sha256": "e9dab2a988e8cc43dd4518517161d39851a0ca460b8d8c2cb6f21f92d9468605",
-  "apk": "releases/Galop-Royal-v1.2.apk",
-  "versionCode": 6
+  "versionCode": 6,
+  "apk": "releases/Galop-Royal-v1.2-build6.apk",
+  "sha256": "e9dab2a988e8cc43dd4518517161d39851a0ca460b8d8c2cb6f21f92d9468605"
 }
