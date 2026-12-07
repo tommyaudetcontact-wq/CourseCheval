@@ -446,7 +446,7 @@ function raceFrame(t){
  paint(canvas,(c,w,h)=>{
   if(g.horde){hordeFrame(c,w,h,g,t);return}
   backdrop(c,w,h,profile.look.decor);
-  const high=h*.60, low=h*.91, s=Math.min(w/390,h/201,1.48), sx=(ratio)=>w*.30+ratio*w*.45;
+  const high=h*.60, low=h*.91, s=Math.min(w/390,h/225,1.48), sx=(ratio)=>w*.30+ratio*w*.45;
   c.fillStyle='#82507644';c.fillRect(0,high-4,w,3);c.fillRect(0,low-4,w,3);
   for(let i=0;i<9;i++){c.fillStyle=i%2?'#fff4e5':'#774c80';c.fillRect(w*.91+(i%2)*5,high-h*.22+i*h*.038,5,h*.038)}
   const bMotion=seconds>=0&&g.rival<1&&(g.online?g.showB+.002<g.rival:!g.timeEnd)?1:0;
@@ -469,7 +469,7 @@ function frame(t){
    const look={...profile.look};if(selected!==null)look[category]=selected;
    paint(canvas,(c,w,h)=>{
     if(page!=='home')backdrop(c,w,h,look.decor);
-    const s=Math.min(w/250,h/173,1.45), y=h*.92;
+    const s=Math.min(w/250,h/210,1.45), y=h*.92;
     horse(c,w*.49,y,s,look,t/1000,page==='home'?.26:.1);
     for(let i=0;i<8;i++){
      c.globalAlpha=.4+Math.sin(t/340+i)*.28;
@@ -482,6 +482,7 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 render();requestAnimationFrame(frame);
+
 
 
 

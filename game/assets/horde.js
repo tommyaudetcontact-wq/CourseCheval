@@ -40,7 +40,7 @@ function hordeFrame(c,w,h,g,t){
  troll(c,tx,ty,scale*.83,t/1000,t<g.hotUntil,g.index);
  if(g.index<5){
   const word=g.words[g.index],size=Math.min(23,w/(word.length*.65+3));
-  c.font='900 '+size+'px system-ui';const width=Math.min(w*.8,c.measureText(word).width+24),left=cap(tx-width/2,4,w-width-4),top=ty-scale*110-35;
+  c.font='900 '+size+'px system-ui';const width=Math.min(w*.8,c.measureText(word).width+24),left=cap(tx-width/2,4,w-width-4),top=ty-scale*130-35;
   c.fillStyle='#fff5f9';c.strokeStyle='#b46a9f';c.lineWidth=2;
   c.beginPath();c.roundRect(left,Math.max(8,top),width,35,11);c.fill();c.stroke();
   c.fillStyle='#63306b';c.textAlign='center';c.fillText(word,left+width/2,Math.max(8,top)+24);
@@ -51,3 +51,4 @@ function hordeFrame(c,w,h,g,t){
  }
  c.textAlign='left';
 }
+

@@ -34,9 +34,34 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setTextZoom(100);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request) {
+                Uri uri=request.getUrl();
+                if (!"https".equals(uri.getScheme()) || !"appassets.androidplatform.net".equals(uri.getHost())) {
+                    return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",null,new ByteArrayInputStream(new byte[0]));
+                }
+                String path=uri.getPath();
+                if (path == null || !path.startsWith("/assets/") || path.contains("..")) {
+                    return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",null,new ByteArrayInputStream(new byte[0]));
+                }
+                try {
+                    String asset=path.substring("/assets/".length());
+                    String extension=MimeTypeMap.getFileExtensionFromUrl(path);
+                    String type=MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+                    if(type==null)type="application/octet-stream";
+                    return new WebResourceResponse(type,null,getAssets().open(asset));
+                }catch(IOException e){
+                    return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",null,new ByteArrayInputStream(new byte[0]));
+                }
+            }
+
+            @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request) {
+                return !"appassets.androidplatform.net".equals(request.getUrl().getHost());
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "Royal");
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         voice = new TextToSpeech(this,status -> getWindow().getDecorView().post(() -> {
             if (voice == null || isDestroyed()) return;
             voiceInitialized = true;
