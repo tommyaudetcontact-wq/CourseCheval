@@ -46,20 +46,41 @@ function tintArt(canvas,transform){
  }
  c.putImageData(image,0,0);return canvas;
 }
+const riderLandmarks=new WeakMap();
+const unifiedOutfits=['jacket','princess','equestrian','flowers','cape','gala'];
 function preparedRider(look){
- const sheet=paintedSources.get('rider');if(!sheet)return null;
  const style=artStyle('robe',look.robe),slot=[0,1,2,3,4,1,2,0,5][style];
- const key='rider:'+slot+':'+look.robe+':'+look.boots+':'+look.skin;
+ const sheet=paintedSources.get('rider-'+unifiedOutfits[slot]);
+ if(!sheet)return null;
+ const key='unified:'+slot+':'+look.robe+':'+look.hair+':'+look.boots+':'+look.skin;
  return cacheArt(key,()=>{
-  const garment=rgbArt(artColor('robe',look.robe)),boots=rgbArt(artColor('boots',look.boots)),skinTone=rgbArt(artColor('skin',look.skin));
-  return tintArt(artFrame(sheet,slot,3,2), (r,g,b,x,y)=>{
-   if(y<.285)return [r,g,b,0];
-   if(y>.655&&x>.44&&x<.85&&r<185&&r>g*1.1&&b<g*1.65)return [r,g,b,0];
-   const copper=r>g*1.35&&g>b*1.25&&g<175;
-   if(y<.39&&copper&&x<.48)return [r,g,b,0];
-   if(r>g*1.6&&b>g*1.25&&y<.87)return shadeArt(garment,.3*r+.55*g+.15*b,95);
-   if(y>.64&&r<150&&r>g*1.1&&g>b*.9)return shadeArt(boots,.3*r+.55*g+.15*b,65);
-   if(y<.53&&r>175&&g>100&&b>70&&r>g*1.12&&g>b*1.05)return shadeArt(skinTone,.3*r+.55*g+.15*b,192);
+  const garment=rgbArt(artColor('robe',look.robe)),boots=rgbArt(artColor('boots',look.boots));
+  const skinTone=rgbArt(artColor('skin',look.skin)),hair=rgbArt(artColor('hair',look.hair));
+  const frame=artFrame(sheet,artStyle('hair',look.hair),3,3);
+  const image=frame.getContext('2d').getImageData(0,0,frame.width,frame.height);
+  let footY=0,footXs=[],gripX=0,gripY=0,gripCount=0;
+  for(let y=Math.floor(frame.height*.35);y<frame.height;y++){
+   for(let x=Math.floor(frame.width*.4);x<frame.width*.92;x++){
+    const p=(y*frame.width+x)*4,r=image.data[p],g=image.data[p+1],b=image.data[p+2];
+    const leather=image.data[p+3]>180&&r<185&&r>g*1.1&&b<g*1.65;
+    if(!leather)continue;
+    if(y>frame.height*.8){if(y>footY){footY=y;footXs=[]}if(y===footY)footXs.push(x)}
+    if(y<frame.height*.58&&x>frame.width*.7){gripX+=x;gripY+=y;gripCount++}
+   }
+  }
+  riderLandmarks.set(frame,{
+   footX:(footXs.length?footXs.reduce((a,b)=>a+b,0)/footXs.length/frame.width:.65)*138-.52*138-5,
+   footY:(footY||frame.height*.94)/frame.height*138-.62*138,
+   gripX:(gripCount?gripX/gripCount/frame.width:.82)*138-.52*138-5,
+   gripY:(gripCount?gripY/gripCount/frame.height:.48)*138-.62*138
+  });
+  return tintArt(frame, (r,g,b,x,y)=>{
+   const light=.3*r+.55*g+.15*b;
+   const flesh=r>170&&g>100&&b>70&&r>g*1.08&&b>g*.59&&(r-b)/r<.63;
+   if(flesh&&y<.57&&x>.46)return shadeArt(skinTone,light,192);
+   if(y<.4&&r>g*1.18&&g>b*1.10)return shadeArt(hair,light,112);
+   if(r>g*1.6&&b>g*1.25)return shadeArt(garment,light,95);
+   if(y>.67&&r<185&&r>g*1.1&&b<g*1.65)return shadeArt(boots,light,65);
    return null;
   });
  });
@@ -119,6 +140,24 @@ function mountDetails(canvas,look,kind){
  if(maneStyle===4||maneStyle===8)line(c,'#ffe5c0',.007,[.50,.36],[.54,.34],[.58,.30],[.63,.26]);
  c.restore();return canvas;
 }
+function hairCoverage(x,y){
+ const ellipses=[[.20,.55,.16,.13],[.34,.49,.075,.065],[.59,.25,.17,.14],[.62,.37,.10,.12],[.76,.18,.075,.06]];
+ let value=0;
+ for(const [cx,cy,rx,ry] of ellipses){
+  const dx=(x-cx)/rx,dy=(y-cy)/ry;
+  value=Math.max(value,Math.exp(-dx*dx-dy*dy));
+ }
+ const v=cap((value-.18)/.53,0,1);
+ return v*v*(3-2*v);
+}
+const furMasks=new Map();
+function furCoverage(width,height){
+ const key=width+'x'+height;
+ if(furMasks.has(key))return furMasks.get(key);
+ const values=new Float32Array(width*height);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)values[y*width+x]=hairCoverage(x/width,y/height);
+ furMasks.set(key,values);return values;
+}
 function mountTexture(kind,look,frameIndex){
  const sheet=paintedSources.get(paintedMountNames[kind]);if(!sheet)return null;
  const key='mount:'+kind+':'+frameIndex+':'+look.coat+':'+look.mane;
@@ -127,14 +166,15 @@ function mountTexture(kind,look,frameIndex){
   if(kind!==0&&kind!==8)return canvas;
   if(kind===8&&look.coat===0&&look.mane===0)return canvas;
   const coat=rgbArt(artColor('coat',look.coat)),mane=rgbArt(artColor('mane',look.mane));
+  const coverage=furCoverage(canvas.width,canvas.height);
   tintArt(canvas,(r,g,b,x,y)=>{
-   const isTail=x<.29&&y>.35&&y<.75;
-   const isMane=x>.42&&x<.77&&y<.44;
-   const saturated=Math.max(r,g,b)-Math.min(r,g,b)>35;
-   if((isTail||isMane)&&saturated)return shadeArt(mane,.3*r+.55*g+.15*b,126);
-   if(kind===0&&r>g*1.22&&g>b*1.14&&!isTail&&!isMane)return shadeArt(coat,.3*r+.55*g+.15*b,132);
-   if(kind===8&&look.coat!==0&&!isTail&&!isMane&&x>.29&&y>.3){const shaded=shadeArt(coat,.3*r+.55*g+.15*b,190);return shaded;}
-   return null;
+   const light=.3*r+.55*g+.15*b,saturation=Math.max(r,g,b)-Math.min(r,g,b);
+   let base=[r,g,b];
+   if(kind===0&&r>g*1.12&&g>b*1.06)base=shadeArt(coat,light,132);
+   if(kind===8&&look.coat!==0&&light>65)base=shadeArt(coat,light,190);
+   const hair=coverage[Math.round(y*canvas.height)*canvas.width+Math.round(x*canvas.width)]*cap((saturation-15)/55,0,1);
+   const tinted=shadeArt(mane,light,126);
+   return base.map((channel,i)=>Math.round(channel+(tinted[i]-channel)*hair));
   });
   return mountDetails(canvas,look,kind);
  });
@@ -164,46 +204,96 @@ const mountDest=[
  [-121,-188,255,207],[-123,-155,260,173],[-118,-157,250,174],
  [-126,-157,263,175],[-115,-174,250,193],[-125,-190,260,212]
 ];
-function paintedRider(c,look,t,motion,seat){
- const body=preparedRider(look),head=preparedHead(look),crown=preparedCrown(look);
- if(!body||!head)return;
- c.save();c.translate(-6,seat);c.rotate(Math.sin(t*10)*motion*.018);
- // The painted torso's seat, neck and head are aligned in a shared local rig.
- c.drawImage(body,-67,-79,143,143);
- const boot=preparedAccessory('boots','boots',look.boots);
- if(boot)c.drawImage(boot,-4,15,46,50);
+const actorMotion=new WeakMap();
+function mountedPose(c,look,t,motion,portrait){
+ if(portrait||reducedArtMotion)return {index:0,bob:0,pitch:0};
+ let actors=actorMotion.get(c.canvas);
+ if(!actors){actors=new Map();actorMotion.set(c.canvas,actors)}
+ const key=look.mount+':'+look.coat+':'+look.robe+':'+look.hair;
+ let state=actors.get(key);
+ if(!state){state={time:t,phase:0,speed:0,settled:true};actors.set(key,state)}
+ const dt=cap(t-state.time,0,.06);state.time=t;
+ const target=motion>.3?1:motion>.08?.38:0;
+ state.speed+=(target-state.speed)*(1-Math.exp(-dt*9));
+ if(target>0){state.settled=false;state.phase+=dt*12*state.speed;}
+ else if(!state.settled){
+  const before=Math.floor(state.phase/6);
+  state.phase+=dt*12*Math.max(.38,state.speed);
+  if(Math.floor(state.phase/6)>before){state.phase=Math.ceil(state.phase/6)*6;state.speed=0;state.settled=true;}
+ }
+ const angle=state.phase/6*Math.PI*2;
+ return {index:Math.floor(state.phase)%6,bob:Math.sin(angle*2)*state.speed*1.3,pitch:Math.sin(angle)*state.speed*.035};
+}
+function saddleAttachment(kind,index){
+ const sheet=paintedSources.get(paintedMountNames[kind]);
+ if(!sheet)return mountSeats[kind];
+ return cacheArt('seat:'+kind+':'+index,()=>{
+  const frame=artFrame(sheet,index,3,2,160),w=frame.width,h=frame.height;
+  const pixels=frame.getContext('2d').getImageData(0,0,w,h).data;
+  const [dx,dy,dw,dh]=mountDest[kind],x=Math.round((-dx-3)/dw*w);
+  const expected=(mountSeats[kind]-dy)/dh*h;
+  let best=expected,distance=8;
+  for(let y=Math.max(1,Math.floor(expected-7));y<Math.min(h-4,expected+8);y++){
+   let above=0,below=0;
+   for(let offset=-3;offset<=3;offset++){
+    above+=pixels[((y-1)*w+x+offset)*4+3]>160?1:0;
+    below+=pixels[((y+2)*w+x+offset)*4+3]>180?1:0;
+   }
+   if(above<=2&&below>=6&&Math.abs(y-expected)<distance){best=y;distance=Math.abs(y-expected);}
+  }
+  return dy+best/h*dh;
+ });
+}
+function paintedRider(c,look,t,motion,seat,pitch=0){
+ const body=preparedRider(look);
+ if(!body)return;
+ c.save();c.translate(-5,seat);c.rotate(pitch);
+ // This complete drawing keeps the neck, shoulders, hips, knees and boots connected.
+ c.drawImage(body,-.52*138,-.62*138,138,138);
+ const crown=preparedCrown(look);
+ if(crown)c.drawImage(crown,-10,-96,42,28);
  const outfitTheme=extraItem('robe',look.robe);
- if(outfitTheme)emblem(c,18,-24,3,outfitTheme);
- c.save();c.translate(0,-31);
- c.rotate(Math.sin(t*4.2)*motion*.014);
- c.drawImage(head,-75,-65,112,75);
- if(crown)c.drawImage(crown,-21,-69,44,29);
- c.restore();
- const trim=extraItem('neck',look.neck),neckColor=artColor('neck',look.neck);
- line(c,neckColor,1.9,[7,-32],[13,-27],[18,-31]);
- if(trim)emblem(c,13,-26,3.2,trim);else star(c,13,-26,3.1,'#ffe0a2');
- const wc=artColor('wrist',look.wrist);
- line(c,wc,2.8,[39,-16],[40,-11]);
- const wrist=extraItem('wrist',look.wrist);if(wrist)emblem(c,40,-12,2.7,wrist);
- const bootStyle=artStyle('boots',look.boots);
- if(bootStyle>0)line(c,'#ffe0a2',1,[24,31],[31,33]);
+ if(outfitTheme)emblem(c,16,-34,3,outfitTheme);
+ line(c,artColor('neck',look.neck),1.6,[13,-47],[17,-42],[23,-46]);
+ const trim=extraItem('neck',look.neck);
+ if(trim)emblem(c,17,-42,3,trim);else star(c,17,-42,2.5,'#ffe0a2');
+ line(c,artColor('wrist',look.wrist),2.1,[35,-26],[36,-22]);
+ const wrist=extraItem('wrist',look.wrist);if(wrist)emblem(c,36,-23,2.2,wrist);
+ const bootStyle=artStyle('boots',look.boots),bootTheme=extraItem('boots',look.boots);
+ if(bootTheme)emblem(c,13,28,3,bootTheme);
+ else if(bootStyle===1){ellipse(c,11,24,3,1.7,'#ffe0a2',-.4);ellipse(c,16,24,3,1.7,'#ffe0a2',.4)}
+ else if(bootStyle===2)line(c,'#ffe0a2',1,[9,36],[16,37]);
+ else if(bootStyle===3)for(let j=0;j<3;j++)line(c,'#ffe0a2',.8,[10,23+j*4],[15,25+j*4]);
  c.restore();
 }
 horse=function(c,x,y,s,look,t,motion,portrait=false){
- const kind=look.mount||0,index=motion>.38&&!reducedArtMotion?Math.floor(t*12)%6:0;
- const texture=mountTexture(kind,look,index);
+ const kind=look.mount||0,pose=mountedPose(c,look,t,motion,portrait);
+ const texture=mountTexture(kind,look,pose.index);
  if(!texture){originalHorse(c,x,y,s,look,t,motion,portrait);return}
  c.save();c.translate(x,y);c.scale(s,s);
  ellipse(c,2,2,77,6,'#392b4138');
- const bounce=motion>.38&&!reducedArtMotion?Math.sin(t*24)*1.2:Math.sin(t*2)*.45;
- c.translate(0,bounce);
+ c.translate(0,pose.bob);
  const [dx,dy,dw,dh]=mountDest[kind];
  c.drawImage(texture,dx,dy,dw,dh);
  if(!portrait){
-  const seat=mountSeats[kind];
+  const seat=saddleAttachment(kind,pose.index);
+  ellipse(c,-5,seat+2,17,3.3,'#33223652');
   paintedTack(c,look,seat);
-  line(c,'#7b414f',1.4,[30,seat-14],[70,seat-8],[91,seat-19]);
-  paintedRider(c,look,t,motion,seat);
+  // Reins and stirrup straps share the same seat and rider pitch.
+  const body=preparedRider(look),rig=body&&riderLandmarks.get(body);
+  const hand=rig||{gripX:39,gripY:-23,footX:11,footY:44};
+  const gripX=hand.gripX*Math.cos(pose.pitch)-hand.gripY*Math.sin(pose.pitch);
+  const gripY=seat+hand.gripX*Math.sin(pose.pitch)+hand.gripY*Math.cos(pose.pitch);
+  const footX=hand.footX*Math.cos(pose.pitch)-hand.footY*Math.sin(pose.pitch);
+  const footY=seat+hand.footX*Math.sin(pose.pitch)+hand.footY*Math.cos(pose.pitch);
+  const muzzleX=kind===2?119:kind===3?108:102;
+  const muzzleY=seat+[-12,0,-7,-21,1,0,-1,2,-18][kind];
+  c.strokeStyle='#6d4045';c.lineWidth=1.3;c.beginPath();c.moveTo(gripX,gripY);
+  c.quadraticCurveTo(74,seat+10,muzzleX,muzzleY);c.stroke();
+  line(c,'#704b3c',1.6,[-3,seat+4],[footX,footY-2]);
+  paintedRider(c,look,t,motion,seat,pose.pitch);
+  shape(c,'#744b3c','M16 '+(seat-4)+' Q24 '+(seat-10)+' 27 '+(seat-3)+' L25 '+(seat+1)+' Q20 '+(seat+3)+' 16 '+(seat-4)+'Z','#4a3538',.7);
+  c.strokeStyle='#efc77b';c.lineWidth=1.3;c.beginPath();c.ellipse(footX,footY-1,5,2.0,pose.pitch,0,Math.PI*2);c.stroke();
  }
  c.restore();
 };
@@ -220,7 +310,7 @@ troll=function(c,x,y,s,t,hit,index){
  c.restore();
 };
 function paintedTreasureCard(canvas,k,i){
- const sheet=paintedSources.get(k==='hair'||k==='skin'?'heads':k==='hat'?'crowns':k==='tack'?'saddles':k==='boots'?'boots':'rider');
+ const sheet=paintedSources.get(k==='hair'||k==='skin'?'heads':k==='hat'?'crowns':k==='tack'?'saddles':k==='boots'?'boots':'rider-jacket');
  const kind=['coat','mane','mount'].includes(k)?'mount':k;
  if(!sheet&&kind!=='mount'){originalTreasure(canvas,k,i);return}
  const look={...defaults,[k]:i};
@@ -259,7 +349,7 @@ function loadPainted(name){
  return new Promise(resolve=>{
   const image=new Image();
   image.onload=()=>{
-   const width=['heads','crowns','saddles','boots'].includes(name)?768:960;
+   const width=name.startsWith('rider-')?960:['heads','crowns','saddles','boots'].includes(name)?768:960;
    const canvas=artCanvas(width,Math.round(image.naturalHeight*width/image.naturalWidth));
    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
    paintedSources.set(name,canvas);
@@ -271,7 +361,8 @@ function loadPainted(name){
   image.src='painted/'+name+'.webp';
  });
 }
-const paintedReady=Promise.all([...paintedMountNames,'rider','heads','crowns','trolls','saddles','boots'].map(loadPainted));
+const paintedReady=Promise.all([...paintedMountNames,'heads','crowns','trolls','saddles','boots',...unifiedOutfits.map(name=>'rider-'+name)].map(loadPainted));
+
 
 
 

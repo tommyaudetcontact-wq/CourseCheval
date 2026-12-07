@@ -2,28 +2,29 @@
 
 ![Galop Royal](media/thumbnail.png)
 
-Jeu Android en français avec courses de mots, dictée vocale, horde de trolls, neuf montures, vestiaire et listes créées par les parents.
+[Télécharger Galop Royal 1.4](releases/Galop-Royal-v1.4-build8.apk)
 
-[Télécharger Galop Royal 1.3](releases/Galop-Royal-v1.3-build7.apk)
+## Version 1.4
 
-## Refonte visuelle 1.3
+- Dix mots terminés rapportent un choix en boutique, en course et en horde.
+- Les parents sélectionnent une ou plusieurs listes. Le jeu tire les mots dans leur sélection et favorise les mots difficiles. Les petites listes peuvent être répétées pour atteindre dix mots.
+- Les cavalières sont des dessins complets. La tête, le torse et les jambes restent liés dans la même illustration. La selle, les rênes et les étriers sont ancrés sur la monture, les mains et les pieds.
+- Les trolls vaincus sont éjectés hors de l’écran avant l’arrivée du suivant. Sa minuterie commence après son arrivée.
+- The Princess’s Waltz, fournie par l’utilisateur, joue en boucle. Un bouton coupe la musique. Son volume baisse pendant la dictée et elle se met en pause en quittant le jeu.
+- Les deux téléphones doivent utiliser la version 1.4 pour les duels à dix mots. Les listes choisies par l’hôte servent aux deux joueuses.
 
-Cavalières et créatures peintes dans le style de la vignette, avec six poses de course propres à chacune des neuf montures. Les tenues, coiffures, couronnes, bottes et tapis de selle ont des illustrations transparentes dont les couleurs suivent le vestiaire.
-
-| En jeu | Vestiaire |
+| Vestiaire | Troll repoussé |
 | --- | --- |
-| ![Accueil du jeu](media/apercu-v1.3.png) | ![Vestiaire du jeu](media/vestiaire-v1.3.png) |
+| ![Vestiaire](media/vestiaire-v1.4.png) | ![Éjection](media/ejection-v1.4.png) |
 
-## Mise à jour sur Android
+## Mises à jour
 
-Le jeu vérifie la version publiée au lancement. Une version plus récente se télécharge automatiquement, puis Android demande de confirmer son installation. L’espace Parents permet aussi de lancer une vérification. Le téléphone doit autoriser Galop Royal à installer une application.
+Le jeu vérifie GitHub au lancement et télécharge une nouvelle version. Android demande ensuite de confirmer son installation. Une vérification manuelle est disponible dans l’espace Parents. Le téléphone doit autoriser Galop Royal à installer une application.
 
-Les anciennes versions doivent recevoir une première installation de la version 1.2 ou ultérieure. Les prochaines mises à jour doivent garder le même identifiant d’application et la même clé de signature pour conserver les sauvegardes.
+Les versions antérieures à 1.2 nécessitent une première installation plus récente. Les mises à jour gardent le même identifiant et la même clé de signature pour conserver les sauvegardes.
 
-## Publier une version
+## Publication
 
-Les sources Android et les assets du jeu se trouvent dans game/. Compiler les fichiers Java avec Android SDK 34, empaqueter les assets et signer l’APK avec la clé de signature originale conservée hors du dépôt. Augmenter versionCode, ajouter un nouvel APK avec un nom unique dans releases/ et modifier update.json avec sa version, son chemin relatif et son SHA-256. Publier les changements sur main.
+Les sources Android et les assets sont dans game/. Compiler les fichiers Java avec Android SDK 34, empaqueter les assets et signer avec la clé originale conservée hors du dépôt. Augmenter versionCode, ajouter l’APK avec un nom unique dans releases/ et modifier update.json avec sa version, son chemin et son SHA-256. Publier sur main.
 
-À partir de la version 1.3, le manifeste et l’APK sont lus au même commit GitHub pour éviter un mélange de versions en cache.
-
-La clé privée de signature et les sauvegardes des enfants sont conservées hors du dépôt. La provenance des nouveaux sprites est enregistrée dans game/assets/painted/manifest.json.
+Le manifeste et l’APK sont lus au même commit GitHub pour éviter un mélange de versions en cache. La clé privée et les sauvegardes des enfants sont conservées hors du dépôt. Les manifestes placés avec les assets indiquent la provenance des illustrations et de la musique.

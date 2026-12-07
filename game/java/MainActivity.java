@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.*;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import org.json.*;
 import java.io.*;
 import java.net.*;
@@ -16,6 +17,9 @@ import java.util.*;
 public class MainActivity extends Activity {
     private WebView web;
     private AppUpdates updates;
+    private GameMusic music;
+    private String speechId;
+    private int speechSequence;
     private TextToSpeech voice;
     private boolean voiceReady;
     private String pendingSpeech;
@@ -28,6 +32,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(67,31,82));
         getWindow().setNavigationBarColor(Color.rgb(67,31,82));
         updates = new AppUpdates(this);
+        music = new GameMusic(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(67,31,82));
         web.getSettings().setJavaScriptEnabled(true);
@@ -70,6 +75,12 @@ public class MainActivity extends Activity {
                 if (voice.isLanguageAvailable(language) < TextToSpeech.LANG_AVAILABLE) language = Locale.FRENCH;
                 voiceReady = voice.setLanguage(language) >= TextToSpeech.LANG_AVAILABLE;
                 voice.setSpeechRate(.86f);
+                voice.setOnUtteranceProgressListener(new UtteranceProgressListener(){
+                    @Override public void onStart(String id){activitySpeech(id,true);}
+                    @Override public void onDone(String id){activitySpeech(id,false);}
+                    @Override public void onError(String id){activitySpeech(id,false);}
+                    @Override public void onStop(String id,boolean interrupted){activitySpeech(id,false);}
+                });
             }
             if (pendingSpeech != null) {
                 String text = pendingSpeech;
@@ -82,20 +93,40 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (updates != null) updates.resume();
+        if (music != null && hasWindowFocus()) music.resume();
     }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if(music!=null){if(hasFocus)music.resume();else music.pause();}
+    }
+
+    private void activitySpeech(String id,boolean active){
+        runOnUiThread(() -> {
+            if(music==null||!id.equals(speechId))return;
+            music.setDucked(active);
+            if(!active)speechId=null;
+        });
+    }
+
     private void speakWord(String text) {
-        if (!voiceReady || voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,"galop-mot") == TextToSpeech.ERROR) {
+        speechId="galop-mot-"+(++speechSequence);
+        if (!voiceReady || voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,speechId) == TextToSpeech.ERROR) {
+            speechId=null;
+            music.setDucked(false);
             emit("voiceError","Voix française indisponible. Vérifie la synthèse vocale dans les paramètres Android.");
         }
     }
 
     private void stopSpeech() {
         pendingSpeech = null;
+        speechId=null;
+        if (music != null) music.setDucked(false);
         if (voice != null) voice.stop();
     }
 
     @Override protected void onPause() {
         stopSpeech();
+        if (music != null) music.pause();
         super.onPause();
     }
 
@@ -111,6 +142,7 @@ public class MainActivity extends Activity {
         stopLink();
         if (voice != null) { voice.shutdown(); voice = null; }
         if (updates != null) updates.close();
+        if (music != null) { music.close(); music=null; }
         web.destroy();
         super.onDestroy();
     }
@@ -129,6 +161,7 @@ public class MainActivity extends Activity {
     }
 
     public final class Bridge {
+        @JavascriptInterface public void setMusicEnabled(boolean enabled) {runOnUiThread(() -> {if(music!=null)music.setEnabled(enabled);});}
         @JavascriptInterface public void checkUpdates() { runOnUiThread(() -> updates.check(true)); }
         @JavascriptInterface public void speak(String text) {
             if (text == null || text.isEmpty() || text.length() > 26) return;

@@ -1,11 +1,17 @@
 {
   "direction": "Peinture de conte équestre inspirée de la vignette Galop Royal",
   "view": "Profil vers la droite pour les montures et cavalières, trolls vers la gauche",
-  "rendering": "Sprites peints transparents, six poses par monture, six tenues, neuf coiffures et neuf accessoires de tête",
+  "rendering": "Cavalières entièrement peintes en une seule image, six tenues avec neuf coiffures chacune. Montures peintes en six poses.",
   "lighting": "Haut gauche chaud, ombres prune, highlights crème",
   "gameScale": "Monture environ 200 px de large, visage lisible à la taille mobile",
-  "animation": "Six poses de galop par espèce, interpolation douce de la position du siège, légère respiration à l’arrêt",
+  "animation": "Ancrage de selle relevé sur chaque pose, mouvement commun du corps entier, rênes et étriers ancrés aux mains et pieds. Trolls éjectés avant l’arrivée du suivant.",
   "source": "Génération ImageGen originale à partir de la vignette approuvée par l’utilisateur",
   "normalization": "Découpage à la grille au chargement, alpha conservé, WebP avec transparence",
-  "validation": ["alpha", "six poses", "silhouette propre à chaque espèce", "aperçu en course et vestiaire", "lisibilité sur téléphone"]
+  "validation": [
+    "alpha",
+    "six poses",
+    "silhouette propre à chaque espèce",
+    "aperçu en course et vestiaire",
+    "lisibilité sur téléphone"
+  ]
 }

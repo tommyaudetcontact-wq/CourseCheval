@@ -110,16 +110,6 @@
     ]
   },
   {
-    "name": "rider",
-    "source": "exec-ccbfe1fa-9136-4d0f-9710-6144302510d7",
-    "tool": "ImageGen",
-    "reference": "media/thumbnail.png",
-    "grid": [
-      3,
-      2
-    ]
-  },
-  {
     "name": "heads",
     "source": "exec-774afa94-5c88-4a33-9335-6d245146b9e6",
     "tool": "ImageGen",
@@ -148,5 +138,71 @@
       3,
       2
     ]
+  },
+  {
+    "name": "rider-jacket",
+    "source": "exec-0362481f-4599-40d5-8b8f-7eb714569d11",
+    "tool": "ImageGen",
+    "reference": "media/thumbnail.png",
+    "grid": [
+      3,
+      3
+    ],
+    "rig": "Corps entier, coiffure intégrée et jointures peintes dans la même image"
+  },
+  {
+    "name": "rider-flowers",
+    "source": "exec-66af4ed5-36ff-4fd6-af80-dfa2cb699366",
+    "tool": "ImageGen",
+    "reference": "media/thumbnail.png",
+    "grid": [
+      3,
+      3
+    ],
+    "rig": "Corps entier, coiffure intégrée et jointures peintes dans la même image"
+  },
+  {
+    "name": "rider-princess",
+    "source": "exec-aab47f5d-62e5-4f3a-ae8b-26cc1bf9694f",
+    "tool": "ImageGen",
+    "reference": "media/thumbnail.png",
+    "grid": [
+      3,
+      3
+    ],
+    "rig": "Corps entier, coiffure intégrée et jointures peintes dans la même image"
+  },
+  {
+    "name": "rider-cape",
+    "source": "exec-eba1c103-5208-413f-9b17-039c8fcf583a",
+    "tool": "ImageGen",
+    "reference": "media/thumbnail.png",
+    "grid": [
+      3,
+      3
+    ],
+    "rig": "Corps entier, coiffure intégrée et jointures peintes dans la même image"
+  },
+  {
+    "name": "rider-equestrian",
+    "source": "exec-6e95323f-bf7d-4d3f-8315-60da959d534e",
+    "tool": "ImageGen",
+    "reference": "media/thumbnail.png",
+    "grid": [
+      3,
+      3
+    ],
+    "rig": "Corps entier, coiffure intégrée et jointures peintes dans la même image"
+  },
+  {
+    "name": "rider-gala",
+    "source": "exec-55ee9929-b780-476f-9477-24d3cfe7ee80",
+    "tool": "ImageGen",
+    "reference": "media/thumbnail.png",
+    "grid": [
+      3,
+      3
+    ],
+    "rig": "Corps entier, coiffure intégrée et jointures peintes dans la même image"
   }
 ]
